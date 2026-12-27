@@ -30,7 +30,7 @@ def _fallback_summary(run):
     )
 
 
-def run_agent(run: int, instruction: str) -> str:
+def run_agent(run: int, instruction: str, api_key: str) -> str:
     with core.connect() as c:
         settlement_nos = [n for n, _, done in core.rows(c, run, "settlement") if not done]
         invoice_nos = [n for n, _, done in core.rows(c, run, "invoice") if not done]
@@ -56,7 +56,7 @@ def run_agent(run: int, instruction: str) -> str:
 
     # Gemini dipanggil satu kali. Jika lambat/gagal, hasil pemeriksaan tetap tersedia.
     try:
-        client = genai.Client(http_options=types.HttpOptions(timeout=30000))
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30000))
         prompt = (
             f"Instruksi pengguna: {instruction[:500]}\n\n"
             f"Hasil pemeriksaan settlement: {json.dumps(settlement_results, ensure_ascii=False)}\n"
