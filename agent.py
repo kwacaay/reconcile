@@ -20,7 +20,7 @@
             "Buat ringkasan singkat. Sebutkan bahwa pengiriman (jika diajukan) masih menunggu persetujuan."
         )
         response = client.models.generate_content(
-            model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+            model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM,
