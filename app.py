@@ -4,6 +4,20 @@ import streamlit as st
 import core
 
 st.set_page_config(page_title="ReconcileFlow", layout="wide")
+
+# Halaman masuk: isi di bawahnya hanya tampil setelah login Google.
+if not st.user.is_logged_in:
+    _, mid, _ = st.columns([1, 2, 1])
+    with mid:
+        st.title("ReconcileFlow")
+        st.write("Masuk untuk mulai merekonsiliasi payout dan invoice.")
+        st.button("Masuk dengan Google", type="primary", on_click=st.login, width="stretch")
+        st.caption("Setelah masuk, isi API key Gemini milikmu di sidebar.")
+    st.stop()
+
+st.sidebar.write(f"Masuk sebagai {st.user.get('email', 'pengguna Google')}")
+st.sidebar.button("Keluar", on_click=st.logout)
+
 if not os.path.exists(core.DB):
     core.reset_demo()
 
@@ -15,8 +29,12 @@ st.title("ReconcileFlow")
 st.caption("Agen rekonsiliasi payout dan invoice untuk penjual UMKM. Perubahan penting menunggu persetujuanmu.")
 if st.sidebar.button("Reset data demo"):
     core.reset_demo(); st.session_state.clear(); st.rerun()
-has_key = bool(os.getenv("GEMINI_API_KEY"))
-st.sidebar.write("Agen Gemini aktif" if has_key else "GEMINI_API_KEY belum diisi")
+
+api_key = st.sidebar.text_input("API key Gemini kamu", type="password",
+    help="Buat di https://aistudio.google.com/apikey. Tidak disimpan ke database.").strip()
+has_key = bool(api_key)
+if not has_key:
+    st.sidebar.info("Isi API key untuk menjalankan agen.")
 
 pending = q("SELECT * FROM actions WHERE status='PENDING_APPROVAL'")
 a, b, d = st.columns(3)
@@ -37,7 +55,7 @@ with t1:
             st.session_state.run = run
             with st.spinner("Agen bekerja..."):
                 import agent
-                st.session_state.answer = agent.run_agent(run, goal)
+                st.session_state.answer = agent.run_agent(run, goal, api_key)
             st.rerun()
         except ValueError as e:
             st.error(f"Berkas ditolak: {e}")
